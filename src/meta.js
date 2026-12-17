@@ -33,6 +33,14 @@ export async function metaStatus(env) {
 
   const assinados = await chamar(env, `/${env.WABA_ID}/subscribed_apps`);
   const numero = await chamar(env, `/${env.PHONE_NUMBER_ID}?fields=display_phone_number,verified_name,quality_rating,platform_type`);
+  // health_status é a única coisa que diz, em texto, QUAL entidade está
+  // travada e o que fazer — o erro 131031 sozinho não diferencia número,
+  // conta de WhatsApp, app ou portfólio do negócio.
+  const saude = await chamar(env, `/${env.PHONE_NUMBER_ID}?fields=health_status`);
+  const conta = await chamar(
+    env,
+    `/${env.WABA_ID}?fields=name,account_review_status,business_verification_status,status,timezone_id,health_status`,
+  );
 
   const lista = assinados.corpo?.data || [];
   const ids = lista.map((a) => a.whatsapp_business_api_data?.id).filter(Boolean);
@@ -54,12 +62,35 @@ export async function metaStatus(env) {
       ". É por isso que o webhook não chega. Abra /api/meta/assinar.";
   }
 
+  // O que a Meta responde em health_status é uma lista de entidades
+  // (número, WABA, app, negócio) com can_send_message em cada uma.
+  const entidades = saude.corpo?.health_status?.entities || conta.corpo?.health_status?.entities || [];
+  const travadas = entidades.filter((e) => e.can_send_message && e.can_send_message !== "AVAILABLE");
+  const pendencias = travadas.flatMap((e) =>
+    (e.errors || []).map((er) => ({
+      onde: `${e.entity_type || "?"} ${e.id || ""}`.trim(),
+      situacao: e.can_send_message,
+      codigo: er.error_code,
+      problema: er.error_description,
+      solucao: er.possible_solution,
+    })),
+  );
+
   return json({
     diagnostico,
+    pode_enviar: saude.corpo?.health_status?.can_send_message || "(a Meta não respondeu)",
+    pendencias: pendencias.length ? pendencias : "(nenhuma listada)",
+    conta: {
+      nome: conta.corpo?.name,
+      revisao: conta.corpo?.account_review_status,
+      negocio_verificado: conta.corpo?.business_verification_status,
+      status: conta.corpo?.status,
+    },
     nosso_app: nossoApp || "(não configurado)",
     apps_assinados: lista,
     numero: numero.corpo,
-    detalhes: { assinados, numero },
+    saude_completa: saude.corpo?.health_status || saude.corpo,
+    detalhes: { assinados, numero, conta: conta.corpo },
   });
 }
 
