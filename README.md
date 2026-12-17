@@ -174,9 +174,14 @@ só não chega aviso.
 
 ## Custo
 
-Responder quem te procurou é **grátis e sem limite** (conversa de
-serviço). Você só paga se **você** iniciar a conversa por template —
-o aviso de lead novo, por exemplo, que sai por centavos.
+Responder quem te procurou (conversa de serviço) é gratuito até um
+limite mensal generoso por número — as fontes de 2026 falam em 1.000
+mensagens por mês. No seu volume isso é de graça na prática. Você paga
+só quando **você** inicia a conversa por template, tipo o aviso de lead
+novo, que sai por centavos.
+
+Confirme os números atuais na página de preços da Meta antes de
+prometer custo pra cliente: isso muda.
 
 ---
 
