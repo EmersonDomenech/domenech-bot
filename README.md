@@ -82,8 +82,8 @@ Anote:
 
 Cloudflare → **Storage & Databases** → **D1** → **Create**.
 
-Nome: `domenech-bot`. Copie o **Database ID** e cole no `wrangler.jsonc`
-no lugar de `COLE_AQUI_O_ID_DO_D1`.
+Nome: `domenech-bot`. O `database_id` já está preenchido no
+`wrangler.jsonc` — não é segredo, só funciona com a sua conta.
 
 **Não precisa criar tabela.** O Worker cria o esquema na primeira
 requisição.
