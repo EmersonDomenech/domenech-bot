@@ -2,5 +2,7 @@ node_modules/
 .wrangler/
 .dev.vars
 .env
-teste/previa.html
-teste/previa.png
+teste/previa*.html
+teste/previa*.png
+teste/medir.html
+teste/caixa-*.png
