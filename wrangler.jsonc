@@ -20,7 +20,8 @@
     "FUSO": "America/Sao_Paulo",
     "SITE": "https://www.domenech.workers.dev",
     "BASE_URL": "https://bot.domenech.workers.dev",
-    "WABA_ID": "1521459066617014"
+    "WABA_ID": "1521459066617014",
+    "APP_ID": "1656897662828335"
   },
 
   "observability": { "enabled": true }

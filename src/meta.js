@@ -33,12 +33,28 @@ export async function metaStatus(env) {
   const numero = await chamar(env, `/${env.PHONE_NUMBER_ID}?fields=display_phone_number,verified_name,quality_rating,platform_type`);
 
   const lista = assinados.corpo?.data || [];
-  const temApp = lista.length > 0;
+  const ids = lista.map((a) => a.whatsapp_business_api_data?.id).filter(Boolean);
+  const nossoApp = env.APP_ID || "";
+  // Não basta ter algum app assinado: tem que ser o NOSSO. A Meta deixa
+  // o app interno dela ("WA DevX Webhook Events 1P App") assinado sozinho,
+  // e aí os eventos aparecem no painel de teste e nunca chegam aqui.
+  const temNosso = nossoApp ? ids.includes(nossoApp) : null;
+
+  let diagnostico;
+  if (!nossoApp) {
+    diagnostico = "Defina a variável APP_ID pra eu conseguir dizer se o app assinado é o seu.";
+  } else if (temNosso) {
+    diagnostico = "OK — o seu app está assinado nesta conta. O webhook deve chegar.";
+  } else {
+    diagnostico =
+      "PROBLEMA — o seu app NÃO está assinado nesta conta" +
+      (ids.length ? " (o que está assinado é de outro: " + ids.join(", ") + ")" : " (nenhum app assinado)") +
+      ". É por isso que o webhook não chega. Abra /api/meta/assinar.";
+  }
 
   return json({
-    diagnostico: temApp
-      ? "OK — tem app assinado nesta conta do WhatsApp."
-      : "PROBLEMA — nenhum app assinado nesta conta. É por isso que o webhook não chega. Abra /api/meta/assinar.",
+    diagnostico,
+    nosso_app: nossoApp || "(não configurado)",
     apps_assinados: lista,
     numero: numero.corpo,
     detalhes: { assinados, numero },
