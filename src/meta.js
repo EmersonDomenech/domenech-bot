@@ -4,6 +4,7 @@
 //
 //   GET /api/meta          o que a Meta diz do nosso cadastro
 //   GET /api/meta/assinar  assina este app na conta do WhatsApp
+//   GET /api/meta/enviar   tenta um envio de verdade e mostra o erro cru
 
 const json = (o, s = 200) =>
   new Response(JSON.stringify(o, null, 2), {
@@ -73,5 +74,37 @@ export async function metaAssinar(env) {
     resposta_da_meta: r.corpo,
     http: r.http,
     apps_assinados_agora: depois.corpo?.data || [],
+  }, r.ok ? 200 : 502);
+}
+
+// Envio de teste. Serve pra ver o erro exato da Meta quando o bot "responde"
+// e nada chega: a resposta dela vem inteira, sem filtro.
+export async function metaEnviar(env, url) {
+  if (!env.WHATSAPP_TOKEN) return json({ erro: "Falta o secret WHATSAPP_TOKEN." }, 500);
+  const para = (url.searchParams.get("para") || env.MEU_NUMERO || "").replace(/\D/g, "");
+  if (!para) return json({ erro: "Diga pra quem: /api/meta/enviar?para=5511999999999" }, 400);
+
+  const r = await fetch(`${base(env)}/${env.PHONE_NUMBER_ID}/messages`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.WHATSAPP_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      to: para,
+      type: "text",
+      text: { body: "Teste de envio do Worker da Domenech. Se isso chegou, o caminho de saída está bom." },
+    }),
+  });
+  let corpo;
+  try { corpo = await r.json(); } catch { corpo = { erro: "resposta não é JSON" }; }
+
+  return json({
+    resultado: r.ok ? "A Meta aceitou. Confira se chegou no WhatsApp." : "A Meta RECUSOU — o erro está abaixo.",
+    http: r.status,
+    resposta_da_meta: corpo,
+    enviado_para: para,
+    phone_number_id: env.PHONE_NUMBER_ID,
   }, r.ok ? 200 : 502);
 }

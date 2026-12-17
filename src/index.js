@@ -12,7 +12,7 @@
 import { responder } from "./fluxo.js";
 import { lido } from "./wa.js";
 import { preparar, primeiraVez } from "./db.js";
-import { metaStatus, metaAssinar } from "./meta.js";
+import { metaStatus, metaAssinar, metaEnviar } from "./meta.js";
 import {
   autorizado, pedirSenha, paginaCaixa, apiConversas, apiConversa,
   apiResponder, manifesto, icone, servico,
@@ -48,6 +48,7 @@ export default {
       if (p === "/api/responder" && req.method === "POST") return apiResponder(env, req);
       if (p === "/api/meta") return metaStatus(env);
       if (p === "/api/meta/assinar") return metaAssinar(env);
+      if (p === "/api/meta/enviar") return metaEnviar(env, url);
       return new Response("Não encontrado", { status: 404 });
     }
 

@@ -231,5 +231,28 @@ console.log("\n=== 8. Áudio e escolha inválida ===\n");
   conferir("áudio aparece no histórico", d.mensagens.some((m) => m.tipo === "audio"));
 }
 
+// ---------------------------------------------------------------
+console.log("\n=== 9. A Meta recusa o envio ===\n");
+{
+  // O pior defeito possível na caixa de entrada é ela dizer que o bot
+  // respondeu quando a Meta recusou. Aqui a Meta nega tudo.
+  const normal = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes("api.telegram.org")) return normal(url, init);
+    return new Response(JSON.stringify({
+      error: { code: 131031, message: "Business Account locked", error_data: { details: "conta bloqueada" } },
+    }), { status: 400 });
+  };
+
+  const env = ENV();
+  await mandar(env, texto("oi"));
+  const d = await (await pegar(env, "/api/conversa/5511999990000")).json();
+  const doBot = d.mensagens.find((m) => m.autor === "bot");
+  conferir("histórico avisa que não foi entregue", /NÃO ENTREGUE/.test(doBot.corpo));
+  conferir("e diz o motivo que a Meta deu", /131031/.test(doBot.corpo) && /Business Account locked/.test(doBot.corpo));
+
+  globalThis.fetch = normal;
+}
+
 console.log("\n" + (falhas ? `### ${falhas} FALHA(S)` : "### tudo passou") + "\n");
 process.exit(falhas ? 1 : 0);

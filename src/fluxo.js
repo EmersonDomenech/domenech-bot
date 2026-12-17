@@ -24,10 +24,17 @@ const ASSUNTOS = {
   },
 };
 
+// A caixa de entrada só pode mostrar o que a Meta aceitou. Quando o
+// envio falha, o motivo fica escrito na própria mensagem: um aviso feio
+// é melhor do que um histórico que mente dizendo que respondeu.
+function marcar(corpo, r) {
+  return r && r.ok === false ? `${corpo}\n\n⚠️ NÃO ENTREGUE — ${r.erro}` : corpo;
+}
+
 // Manda pelo WhatsApp e grava no histórico, pra aparecer na caixa de entrada.
 async function falar(env, para, corpo) {
-  await texto(env, para, corpo);
-  await gravarMensagem(env, para, "bot", corpo);
+  const r = await texto(env, para, corpo);
+  await gravarMensagem(env, para, "bot", marcar(corpo, r));
 }
 
 export async function responder(env, de, entrada, perfil) {
@@ -62,24 +69,37 @@ export async function responder(env, de, entrada, perfil) {
       ? ""
       : "\n\n_Fora do horário de atendimento agora, mas pode deixar tudo aqui que ele vê logo cedo._";
 
-    await menu(env, de, {
+    const corpoMenu =
+      "Opa! Aqui é o assistente do Emerson. 👋\n\n" +
+      "Ele constrói automações, painéis e sistemas pra empresa parar de fazer tarefa repetida na mão.\n\n" +
+      "Pra eu te direcionar certo — o que você procura?" +
+      foraDeHora;
+
+    const linhasMenu = [
+      { id: "menu_erp", titulo: "Automatizar no ERP", descricao: "Tarefa repetitiva no Omie, Bling ou similar" },
+      { id: "menu_painel", titulo: "Painel financeiro", descricao: "DRE, fluxo de caixa, cobrança e estoque" },
+      { id: "menu_dev", titulo: "Site, app ou integração", descricao: "Sistema sob medida, API ou robô de coleta" },
+      { id: "menu_humano", titulo: "Falar com o Emerson", descricao: "Pular o assistente e falar direto" },
+    ];
+
+    const rMenu = await menu(env, de, {
       cabecalho: "Domenech Automações",
-      corpo:
-        "Opa! Aqui é o assistente do Emerson. 👋\n\n" +
-        "Ele constrói automações, painéis e sistemas pra empresa parar de fazer tarefa repetida na mão.\n\n" +
-        "Pra eu te direcionar certo — o que você procura?" +
-        foraDeHora,
+      corpo: corpoMenu,
       rodape: "Leva menos de um minuto",
       botao: "Ver opções",
       secao: "Serviços",
-      linhas: [
-        { id: "menu_erp", titulo: "Automatizar no ERP", descricao: "Tarefa repetitiva no Omie, Bling ou similar" },
-        { id: "menu_painel", titulo: "Painel financeiro", descricao: "DRE, fluxo de caixa, cobrança e estoque" },
-        { id: "menu_dev", titulo: "Site, app ou integração", descricao: "Sistema sob medida, API ou robô de coleta" },
-        { id: "menu_humano", titulo: "Falar com o Emerson", descricao: "Pular o assistente e falar direto" },
-      ],
+      linhas: linhasMenu,
     });
-    await gravarMensagem(env, de, "bot", "[menu de serviços]");
+
+    // Guarda o menu legível, e não um rótulo: na caixa de entrada você
+    // precisa ler exatamente o que o bot falou com a pessoa.
+    await gravarMensagem(
+      env, de, "bot",
+      marcar(
+        corpoMenu + "\n\n" + linhasMenu.map((l, n) => `${n + 1}. ${l.titulo} — ${l.descricao}`).join("\n"),
+        rMenu,
+      ),
+    );
     await salvarConversa(env, de, { ...base, etapa: "menu" });
     return;
   }

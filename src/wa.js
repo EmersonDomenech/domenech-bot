@@ -5,22 +5,36 @@ function base(env) {
   return `https://graph.facebook.com/${v}/${env.PHONE_NUMBER_ID}/messages`;
 }
 
+// Devolve sempre { ok }. Quando a Meta recusa, o motivo vem junto em
+// .erro, pra quem chamou conseguir contar a verdade no histórico.
+// Nunca lança: se devolvêssemos erro ao webhook a Meta reenviaria o
+// evento e o cliente receberia tudo de novo.
 async function enviar(env, corpo) {
-  const r = await fetch(base(env), {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.WHATSAPP_TOKEN}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ messaging_product: "whatsapp", ...corpo }),
-  });
-  if (!r.ok) {
-    // Não derruba o webhook: a Meta reenvia o evento se devolvermos erro,
-    // e aí o cliente receberia tudo de novo.
-    console.log("ERRO ao enviar:", r.status, await r.text());
-    return null;
+  let r;
+  try {
+    r = await fetch(base(env), {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.WHATSAPP_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ messaging_product: "whatsapp", ...corpo }),
+    });
+  } catch (e) {
+    console.log("ERRO de rede ao enviar:", e.message);
+    return { ok: false, http: 0, erro: `rede: ${e.message}` };
   }
-  return r.json();
+  if (!r.ok) {
+    const bruto = await r.text();
+    console.log("ERRO ao enviar:", r.status, bruto);
+    let motivo = bruto;
+    try {
+      const j = JSON.parse(bruto).error || {};
+      motivo = [j.code, j.message, j.error_data?.details].filter(Boolean).join(" · ") || bruto;
+    } catch {}
+    return { ok: false, http: r.status, erro: `${r.status} — ${motivo}` };
+  }
+  return { ok: true, dados: await r.json() };
 }
 
 export function texto(env, para, corpo) {
