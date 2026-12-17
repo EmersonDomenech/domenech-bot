@@ -254,5 +254,51 @@ console.log("\n=== 9. A Meta recusa o envio ===\n");
   globalThis.fetch = normal;
 }
 
+// ---------------------------------------------------------------
+console.log("\n=== 10. A Meta aceita e falha depois ===\n");
+{
+  // O caso que nos cegou de verdade: POST 200 com wamid, e só minutos
+  // depois a Meta diz, por webhook de status, que não entregou.
+  const env = ENV();
+  const normal = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes("api.telegram.org")) return normal(url, init);
+    const b = JSON.parse(init.body);
+    if (b.status === "read") return new Response("{}", { status: 200 });
+    return new Response(JSON.stringify({ messages: [{ id: "wamid.FALHOU" }] }), { status: 200 });
+  };
+
+  await mandar(env, texto("oi"));
+  let d = await (await pegar(env, "/api/conversa/5511999990000")).json();
+  conferir("na hora do envio nada parece errado", !/NÃO ENTREGUE/.test(d.mensagens[1].corpo));
+
+  const statusBruto = JSON.stringify({
+    entry: [{ changes: [{ value: { statuses: [{
+      id: "wamid.FALHOU",
+      status: "failed",
+      recipient_id: "5511999990000",
+      errors: [{ code: 131031, title: "Business Account locked", error_data: { details: "conta bloqueada" } }],
+    }] } }] }],
+  });
+  const mandarStatus = async () => {
+    await worker.fetch(new Request("https://b/webhook", {
+      method: "POST", body: statusBruto,
+      headers: { "x-hub-signature-256": await assinar(statusBruto) },
+    }), env, ctx);
+    await Promise.all(esperas.splice(0));
+  };
+  await mandarStatus();
+
+  d = await (await pegar(env, "/api/conversa/5511999990000")).json();
+  conferir("o status de falha carimba a mensagem", /NÃO ENTREGUE/.test(d.mensagens[1].corpo));
+  conferir("com o motivo da Meta", /131031/.test(d.mensagens[1].corpo) && /Business Account locked/.test(d.mensagens[1].corpo));
+
+  await mandarStatus();
+  d = await (await pegar(env, "/api/conversa/5511999990000")).json();
+  conferir("e não carimba duas vezes", d.mensagens[1].corpo.match(/NÃO ENTREGUE/g).length === 1);
+
+  globalThis.fetch = normal;
+}
+
 console.log("\n" + (falhas ? `### ${falhas} FALHA(S)` : "### tudo passou") + "\n");
 process.exit(falhas ? 1 : 0);

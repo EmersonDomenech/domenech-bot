@@ -27,15 +27,28 @@ const ESQUEMA = [
      autor TEXT NOT NULL,
      corpo TEXT,
      tipo TEXT,
-     em TEXT NOT NULL
+     em TEXT NOT NULL,
+     wamid TEXT
    )`,
   `CREATE INDEX IF NOT EXISTS idx_msg ON mensagem (telefone, id)`,
   `CREATE TABLE IF NOT EXISTS visto (id TEXT PRIMARY KEY, em TEXT)`,
 ];
 
+// Colunas que chegaram depois do primeiro deploy. O SQLite não tem
+// ALTER TABLE ... IF NOT EXISTS, então da segunda vez em diante ele
+// reclama de coluna duplicada — e isso é justamente o caso bom.
+const MIGRACOES = [`ALTER TABLE mensagem ADD COLUMN wamid TEXT`];
+
 export async function preparar(env) {
   if (prontos.has(env.DB)) return;
   for (const sql of ESQUEMA) await env.DB.prepare(sql).run();
+  for (const sql of MIGRACOES) {
+    try {
+      await env.DB.prepare(sql).run();
+    } catch (e) {
+      if (!/duplicate column/i.test(String(e?.message || e))) throw e;
+    }
+  }
   prontos.add(env.DB);
 }
 
@@ -85,11 +98,25 @@ export async function salvarConversa(env, telefone, campos) {
 }
 
 // autor: 'cliente' | 'bot' | 'emerson'
-export async function gravarMensagem(env, telefone, autor, corpo, tipo = "text") {
+// wamid: o id que a Meta devolve no envio. Guardado porque a falha de
+// entrega chega depois, por webhook, e só esse id liga uma à outra.
+export async function gravarMensagem(env, telefone, autor, corpo, tipo = "text", wamid = null) {
   await env.DB.prepare(
-    "INSERT INTO mensagem (telefone, autor, corpo, tipo, em) VALUES (?,?,?,?,?)",
+    "INSERT INTO mensagem (telefone, autor, corpo, tipo, em, wamid) VALUES (?,?,?,?,?,?)",
   )
-    .bind(telefone, autor, corpo ?? "", tipo, agoraIso())
+    .bind(telefone, autor, corpo ?? "", tipo, agoraIso(), wamid)
+    .run();
+}
+
+// Escreve o motivo na própria mensagem que não chegou. Idempotente: a
+// Meta repete o status, e não queremos o aviso carimbado duas vezes.
+export async function marcarFalha(env, wamid, motivo) {
+  await env.DB.prepare(
+    `UPDATE mensagem
+        SET corpo = corpo || ?
+      WHERE wamid = ? AND corpo NOT LIKE '%NÃO ENTREGUE%'`,
+  )
+    .bind(`\n\n⚠️ NÃO ENTREGUE — ${motivo}`, wamid)
     .run();
 }
 

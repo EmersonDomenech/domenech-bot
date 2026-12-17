@@ -11,7 +11,7 @@
 
 import { responder } from "./fluxo.js";
 import { lido } from "./wa.js";
-import { preparar, primeiraVez } from "./db.js";
+import { preparar, primeiraVez, marcarFalha } from "./db.js";
 import { metaStatus, metaAssinar, metaEnviar } from "./meta.js";
 import {
   autorizado, pedirSenha, paginaCaixa, apiConversas, apiConversa,
@@ -88,6 +88,13 @@ async function processar(bruto, env) {
   for (const entrada of corpo.entry || []) {
     for (const mud of entrada.changes || []) {
       const v = mud.value || {};
+      // A Meta responde 200 ao envio e só depois diz se entregou. Quando
+      // não entrega, o motivo chega aqui como status — e é a única pista
+      // de por que o cliente não recebeu nada.
+      if (v.statuses?.length) {
+        for (const s of v.statuses) await anotarStatus(env, s);
+        continue;
+      }
       if (!v.messages?.length) continue; // "entregue"/"lido" caem aqui também
 
       const msg = v.messages[0];
@@ -100,6 +107,18 @@ async function processar(bruto, env) {
       await responder(env, de, extrair(msg), perfil);
     }
   }
+}
+
+async function anotarStatus(env, s) {
+  if (s.status !== "failed") return;
+  const e = s.errors?.[0] || {};
+  const motivo =
+    [e.code, e.title, e.message, e.error_data?.details]
+      .filter(Boolean)
+      .filter((x, i, a) => a.indexOf(x) === i)
+      .join(" · ") || "a Meta não disse o motivo";
+  console.log("FALHA de entrega:", s.id, motivo);
+  if (s.id) await marcarFalha(env, s.id, motivo);
 }
 
 function extrair(msg) {

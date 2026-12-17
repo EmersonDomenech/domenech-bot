@@ -31,10 +31,14 @@ function marcar(corpo, r) {
   return r && r.ok === false ? `${corpo}\n\n⚠️ NÃO ENTREGUE — ${r.erro}` : corpo;
 }
 
+// O id que a Meta devolve. Sem ele não dá pra ligar a falha de entrega,
+// que chega minutos depois por webhook, à mensagem que falhou.
+const idDaMeta = (r) => r?.dados?.messages?.[0]?.id || null;
+
 // Manda pelo WhatsApp e grava no histórico, pra aparecer na caixa de entrada.
 async function falar(env, para, corpo) {
   const r = await texto(env, para, corpo);
-  await gravarMensagem(env, para, "bot", marcar(corpo, r));
+  await gravarMensagem(env, para, "bot", marcar(corpo, r), "text", idDaMeta(r));
 }
 
 export async function responder(env, de, entrada, perfil) {
@@ -99,6 +103,8 @@ export async function responder(env, de, entrada, perfil) {
         corpoMenu + "\n\n" + linhasMenu.map((l, n) => `${n + 1}. ${l.titulo} — ${l.descricao}`).join("\n"),
         rMenu,
       ),
+      "text",
+      idDaMeta(rMenu),
     );
     await salvarConversa(env, de, { ...base, etapa: "menu" });
     return;
