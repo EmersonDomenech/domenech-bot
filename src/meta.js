@@ -5,6 +5,7 @@
 //   GET /api/meta          o que a Meta diz do nosso cadastro
 //   GET /api/meta/assinar  assina este app na conta do WhatsApp
 //   GET /api/meta/enviar   tenta um envio de verdade e mostra o erro cru
+//                          ?tipo=menu manda a lista interativa
 
 const json = (o, s = 200) =>
   new Response(JSON.stringify(o, null, 2), {
@@ -84,24 +85,54 @@ export async function metaEnviar(env, url) {
   const para = (url.searchParams.get("para") || env.MEU_NUMERO || "").replace(/\D/g, "");
   if (!para) return json({ erro: "Diga pra quem: /api/meta/enviar?para=5511999999999" }, 400);
 
+  // tipo=menu manda a lista interativa, que é o que o bot usa no primeiro
+  // contato. O texto simples pode passar e a lista não: são caminhos
+  // diferentes do lado da Meta.
+  const tipo = url.searchParams.get("tipo") === "menu" ? "menu" : "texto";
+  const carga =
+    tipo === "menu"
+      ? {
+          to: para,
+          type: "interactive",
+          interactive: {
+            type: "list",
+            header: { type: "text", text: "Domenech Automações" },
+            body: { text: "Teste do menu interativo. Se esta lista chegou, o bot consegue falar." },
+            footer: { text: "Leva menos de um minuto" },
+            action: {
+              button: "Ver opções",
+              sections: [
+                {
+                  title: "Serviços",
+                  rows: [
+                    { id: "teste_a", title: "Opção A", description: "Primeira" },
+                    { id: "teste_b", title: "Opção B", description: "Segunda" },
+                  ],
+                },
+              ],
+            },
+          },
+        }
+      : {
+          to: para,
+          type: "text",
+          text: { body: "Teste de envio do Worker da Domenech. Se isso chegou, o caminho de saída está bom." },
+        };
+
   const r = await fetch(`${base(env)}/${env.PHONE_NUMBER_ID}/messages`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${env.WHATSAPP_TOKEN}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      messaging_product: "whatsapp",
-      to: para,
-      type: "text",
-      text: { body: "Teste de envio do Worker da Domenech. Se isso chegou, o caminho de saída está bom." },
-    }),
+    body: JSON.stringify({ messaging_product: "whatsapp", ...carga }),
   });
   let corpo;
   try { corpo = await r.json(); } catch { corpo = { erro: "resposta não é JSON" }; }
 
   return json({
     resultado: r.ok ? "A Meta aceitou. Confira se chegou no WhatsApp." : "A Meta RECUSOU — o erro está abaixo.",
+    tipo_enviado: tipo,
     http: r.status,
     resposta_da_meta: corpo,
     enviado_para: para,
