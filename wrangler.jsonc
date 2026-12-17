@@ -16,7 +16,7 @@
 
   // Nada aqui é segredo, pode ficar no repositório.
   "vars": {
-    "GRAPH_VERSION": "v23.0",
+    "GRAPH_VERSION": "v25.0",
     "FUSO": "America/Sao_Paulo",
     "SITE": "https://www.domenech.workers.dev",
     "BASE_URL": "https://bot.domenech.workers.dev"

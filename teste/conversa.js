@@ -17,7 +17,7 @@ const ENV = () => ({
   ADMIN_SENHA: SENHA,
   FUSO: "America/Sao_Paulo",
   SITE: "https://www.domenech.workers.dev",
-  GRAPH_VERSION: "v23.0",
+  GRAPH_VERSION: "v25.0",
   DB: d1Falso(),
 });
 

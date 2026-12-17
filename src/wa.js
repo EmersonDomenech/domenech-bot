@@ -1,7 +1,7 @@
 // Conversa com a Cloud API da Meta.
 
 function base(env) {
-  const v = env.GRAPH_VERSION || "v23.0";
+  const v = env.GRAPH_VERSION || "v25.0";
   return `https://graph.facebook.com/${v}/${env.PHONE_NUMBER_ID}/messages`;
 }
 
