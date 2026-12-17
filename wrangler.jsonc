@@ -1,0 +1,25 @@
+{
+  "name": "bot",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-17",
+
+  // Criar em Workers & Pages -> KV -> Create namespace, e colar o id aqui.
+  "kv_namespaces": [
+    { "binding": "DADOS", "id": "COLE_AQUI_O_ID_DO_KV" }
+  ],
+
+  // Isso aqui pode ficar no repo: não é segredo.
+  "vars": {
+    "GRAPH_VERSION": "v23.0",
+    "FUSO": "America/Sao_Paulo",
+    "SITE": "https://www.domenech.workers.dev",
+    "TEMPLATE_AVISO": ""
+  },
+
+  "observability": { "enabled": true }
+
+  // Os segredos NÃO ficam aqui. São cadastrados em
+  // Worker -> Settings -> Variables and Secrets:
+  //   WHATSAPP_TOKEN, PHONE_NUMBER_ID, VERIFY_TOKEN,
+  //   APP_SECRET, ADMIN_SENHA, MEU_NUMERO
+}
