@@ -31,6 +31,15 @@ function marcar(corpo, r) {
   return r && r.ok === false ? `${corpo}\n\n⚠️ NÃO ENTREGUE — ${r.erro}` : corpo;
 }
 
+// O WhatsApp pessoal do Emerson, que continua no celular dele e toca de
+// verdade. O número da empresa vive na Cloud API e não notifica nada, então
+// esse link é a saída pra quem tem pressa. Fica em variável do Worker, e não
+// no git, porque o repositório é público e o número é pessoal.
+function linkDireto(env) {
+  const n = (env.WHATSAPP_PESSOAL || "").replace(/\D/g, "");
+  return n ? `https://wa.me/${n}` : null;
+}
+
 // O id que a Meta devolve. Sem ele não dá pra ligar a falha de entrega,
 // que chega minutos depois por webhook, à mensagem que falhou.
 const idDaMeta = (r) => r?.dados?.messages?.[0]?.id || null;
@@ -115,8 +124,12 @@ export async function responder(env, de, entrada, perfil) {
     const escolha = normalizarEscolha(entrada);
 
     if (escolha === "menu_humano") {
+      const direto = linkDireto(env);
       await falar(env, de,
-        "Combinado — não te atrapalho mais. 🙂\n\nPode escrever tudo aqui que o Emerson lê. " +
+        "Combinado — não te atrapalho mais. 🙂\n\n" +
+        (direto
+          ? `O WhatsApp direto dele é esse: ${direto}\n\nOu escreve aqui mesmo, que ele lê também. `
+          : "Pode escrever tudo aqui que o Emerson lê. ") +
         quandoResponde(env.FUSO));
       await salvarConversa(env, de, { ...base, etapa: "humano", assunto: "Quis falar direto" });
       await avisarTelegram(env, { titulo: `${nomeMostrar} quer falar direto`, corpo: "Pulou o assistente.", telefone: de });
@@ -178,7 +191,8 @@ export async function responder(env, de, entrada, perfil) {
       quandoResponde(env.FUSO) +
       "\n\nEnquanto isso, se quiser ter uma ideia do que ele entrega: tem um painel de demonstração que dá pra clicar e testar de verdade em " +
       site +
-      "\n\n_A empresa e os números de lá são inventados — é só pra você navegar._");
+      "\n\n_A empresa e os números de lá são inventados — é só pra você navegar._" +
+      (linkDireto(env) ? `\n\nSe precisar antes disso, o WhatsApp direto dele é ${linkDireto(env)}` : ""));
 
     await salvarConversa(env, de, { ...base, etapa: "humano", nome });
     await avisarTelegram(env, {

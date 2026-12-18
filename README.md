@@ -156,6 +156,25 @@ vem com link que abre a conversa certa.
 
 Sem isso tudo funciona, você só precisa olhar a caixa de vez em quando.
 
+## 9. WhatsApp pessoal como saída de emergência
+
+O número da empresa vive na Cloud API: ele **não toca no celular**, porque
+não existe mais app do WhatsApp nele. Quem tem pressa precisa de um número
+que toque.
+
+Cadastre no Worker a variável **`WHATSAPP_PESSOAL`** com o número pessoal,
+só dígitos e com o 55 na frente (ex.: `5511999999999`). Com ela:
+
+- quem escolhe "falar direto com o Emerson" recebe um `wa.me` que abre a
+  conversa com você;
+- quem termina a qualificação recebe o mesmo link como alternativa a esperar.
+
+Sem a variável o bot não inventa número nenhum: ele só diz que você lê por
+ali mesmo.
+
+Deixe o número **fora do `wrangler.jsonc`**. O repositório é público e esse
+número é pessoal — ele vai como variável no painel do Cloudflare.
+
 ---
 
 # Quando for pra valer

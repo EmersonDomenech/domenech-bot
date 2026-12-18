@@ -300,5 +300,34 @@ console.log("\n=== 10. A Meta aceita e falha depois ===\n");
   globalThis.fetch = normal;
 }
 
+// ---------------------------------------------------------------
+console.log("\n=== 11. Passar o WhatsApp pessoal ===\n");
+{
+  // O número da empresa vive na Cloud API e não toca no celular. Quem
+  // escolhe "falar direto" tem que sair daqui com um link que toca.
+  const env = { ...ENV(), WHATSAPP_PESSOAL: "5511946774912" };
+  enviadas = [];
+  await mandar(env, texto("oi"));
+  await mandar(env, texto("4"));
+  conferir("manda o link do WhatsApp pessoal", /wa\.me\/5511946774912/.test(enviadas[1].text.body));
+
+  // E no fim de um lead qualificado, como alternativa a esperar.
+  const env2 = { ...ENV(), WHATSAPP_PESSOAL: "5511946774912" };
+  enviadas = [];
+  await mandar(env2, texto("oi"));
+  await mandar(env2, texto("1"));
+  await mandar(env2, texto("lancar nota fiscal na mao"));
+  await mandar(env2, texto("Omie"));
+  await mandar(env2, texto("Fulano da Silva"));
+  conferir("e oferece o mesmo link ao fechar o lead", /wa\.me\/5511946774912/.test(enviadas.at(-1).text.body));
+
+  // Sem a variável, nada de link solto no texto.
+  const env3 = ENV();
+  enviadas = [];
+  await mandar(env3, texto("oi"));
+  await mandar(env3, texto("4"));
+  conferir("sem a variável, não inventa número", !/wa\.me/.test(enviadas[1].text.body));
+}
+
 console.log("\n" + (falhas ? `### ${falhas} FALHA(S)` : "### tudo passou") + "\n");
 process.exit(falhas ? 1 : 0);
